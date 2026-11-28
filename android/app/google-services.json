@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1007939160296",
+    "project_id": "comida-asiatica-2026",
+    "storage_bucket": "comida-asiatica-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1007939160296:android:716e9f0e37415a156ca15d",
+        "android_client_info": {
+          "package_name": "com.example.ccomcercio_electronico"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCMMlqtaqm0UC5IJCxeEj73iN6VaMR8wIc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

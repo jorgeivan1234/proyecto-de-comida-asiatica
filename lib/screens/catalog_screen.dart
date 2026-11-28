@@ -63,7 +63,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final query = _searchController.text.trim().toLowerCase();
 
     return Scaffold(
-      backgroundColor: Colors.blue[200],
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(

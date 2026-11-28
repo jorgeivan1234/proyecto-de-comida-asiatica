@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { verifyFirebaseIdToken } from "../_shared/firebase_auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,9 +46,12 @@ Deno.serve(async (request) => {
   if (!authorization) {
     return jsonResponse({ error: "Authentication is required." }, 401);
   }
+  const firebaseUser = await verifyFirebaseIdToken(request);
+  if (!firebaseUser || firebaseUser.role !== "authenticated") {
+    return jsonResponse({ error: "Your session is invalid or expired." }, 401);
+  }
 
   const supabaseUrl = requiredEnv("SUPABASE_URL");
-  const anonKey = requiredEnv("SUPABASE_ANON_KEY");
   const serviceRoleKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
   const accessToken = requiredEnv("MP_ACCESS_TOKEN");
   const mpEnvironment = requiredEnv("MP_ENVIRONMENT");
@@ -59,18 +63,21 @@ Deno.serve(async (request) => {
     );
   }
 
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authorization } },
-  });
   const serviceClient = createClient(supabaseUrl, serviceRoleKey);
 
-  const {
-    data: { user },
-    error: authError,
-  } = await userClient.auth.getUser();
-  if (authError || !user) {
-    return jsonResponse({ error: "Your session is invalid or expired." }, 401);
+  const { data: profile, error: profileError } = await serviceClient
+    .from("user_profiles")
+    .select("id")
+    .eq("firebase_uid", firebaseUser.uid)
+    .maybeSingle();
+  if (profileError) {
+    console.error("Could not load Firebase user profile:", profileError.message);
+    return jsonResponse({ error: "Could not load the user profile." }, 500);
   }
+  if (!profile) {
+    return jsonResponse({ error: "User profile is not initialized." }, 403);
+  }
+  const userId = profile.id;
 
   let orderId: number;
   try {
@@ -89,7 +96,7 @@ Deno.serve(async (request) => {
       "id, user_id, status, payment_provider, total, wallet_amount, expires_at, provider_order_id, provider_idempotency_key, checkout_url, order_items(product_name, quantity, unit_price)",
     )
     .eq("id", orderId)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (orderError) {
@@ -124,7 +131,7 @@ Deno.serve(async (request) => {
       .from("orders")
       .update({ provider_idempotency_key: candidateKey })
       .eq("id", order.id)
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("status", "pending_payment")
       .is("provider_idempotency_key", null);
 
@@ -143,7 +150,7 @@ Deno.serve(async (request) => {
       .from("orders")
       .select("provider_order_id, provider_idempotency_key, checkout_url")
       .eq("id", order.id)
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle();
 
     if (reloadError || !latestOrder?.provider_idempotency_key) {
@@ -214,7 +221,7 @@ Deno.serve(async (request) => {
     capture_mode: "automatic_async",
     total_amount: paymentAmount.toFixed(2),
     external_reference: String(order.id),
-    payer: user.email ? { email: user.email } : undefined,
+    payer: firebaseUser.email ? { email: firebaseUser.email } : undefined,
     items: [{
       title: `Saldo pendiente del pedido #${order.id}`,
       quantity: 1,
@@ -282,7 +289,7 @@ Deno.serve(async (request) => {
       checkout_url: mercadoPagoOrder.checkout_url,
     })
     .eq("id", order.id)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("status", "pending_payment");
 
   if (updateError) {

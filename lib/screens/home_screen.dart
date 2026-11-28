@@ -6,6 +6,7 @@ import '../widgets/product_card.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/navigation_bar.dart';
 import '../widgets/hero_banner.dart';
+import '../widgets/legal_footer.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -376,6 +377,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     );
                                   },
                                 ),
+                              const SizedBox(height: 32),
+                              const LegalFooter(),
                             ],
                           ),
                         ),

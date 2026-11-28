@@ -1,10 +1,17 @@
 project_id = "ccomcercio_electronico"
 
+[auth.third_party.firebase]
+enabled = true
+project_id = "comida-asiatica-2026"
+
 [functions.create-payment-checkout]
-verify_jwt = true
+verify_jwt = false
 
 [functions.cancel-order]
-verify_jwt = true
+verify_jwt = false
+
+[functions.set-firebase-auth-role]
+verify_jwt = false
 
 [functions.mercadopago-webhook]
 verify_jwt = false

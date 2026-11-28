@@ -14,6 +14,7 @@ class AdminOrdersScreen extends StatefulWidget {
 class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   late Future<List<Map<String, dynamic>>> _ordersFuture;
   int? _updatingOrderId;
+  int? _deletingOrderId;
   int? _confirmingCashOrderId;
   int? _recordingCashRefundOrderId;
 
@@ -24,12 +25,13 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _loadOrders() async {
+    await Supabase.instance.client.rpc('expire_orders_admin');
     final rows = await Supabase.instance.client
         .from('orders')
         .select(
           'id, user_id, status, payment_status, payment_provider, '
           'payment_method, fulfillment_status, fulfillment_method, '
-          'payment_provider, payment_status, refund_destination, wallet_amount, '
+          'refund_destination, wallet_amount, '
           'delivery_address, total, created_at, driver_name, '
           'order_items(product_name, quantity, unit_price)',
         )
@@ -57,11 +59,18 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         updateData['driver_name'] = driverName;
       }
 
-      // Ejecutamos el update directamente sin .maybeSingle() ni .select()
-      await Supabase.instance.client
+      final updatedOrder = await Supabase.instance.client
           .from('orders')
           .update(updateData)
-          .eq('id', orderId);
+          .eq('id', orderId)
+          .select('id')
+          .maybeSingle();
+
+      if (updatedOrder == null) {
+        throw StateError(
+          'No se actualizó el pedido. Confirma que el pago esté aprobado.',
+        );
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -81,6 +90,53 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           .showSnackBar(SnackBar(content: Text('Ocurrió un error: $error')));
     } finally {
       if (mounted) setState(() => _updatingOrderId = null);
+    }
+  }
+
+  Future<void> _deleteOrder(int orderId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar pedido'),
+        content: Text(
+          '¿Eliminar definitivamente el pedido #$orderId? '
+          'Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingOrderId = orderId);
+    try {
+      await Supabase.instance.client.rpc(
+        'delete_order_admin',
+        params: {'p_order_id': orderId},
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Pedido #$orderId eliminado.')));
+      _refreshOrders();
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo eliminar: ${error.message}')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Ocurrió un error: $error')));
+    } finally {
+      if (mounted) setState(() => _deletingOrderId = null);
     }
   }
 
@@ -189,6 +245,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(
@@ -266,8 +323,14 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                       final order = orders[index];
                       final orderId = order['id'] as int;
                       final isPaid =
-                          order['status'] == 'paid' ||
+                          order['status'] == 'paid' &&
                           order['payment_status'] == 'approved';
+                      final hasPendingRefund =
+                          order['payment_status'] == 'refund_pending' ||
+                          order['payment_status'] == 'refund_requested';
+                      final isDeletable =
+                          order['status'] == 'expired' ||
+                          (order['status'] == 'cancelled' && !hasPendingRefund);
                       final isPickup =
                           (order['fulfillment_method'] as String? ??
                               'pickup') ==
@@ -282,6 +345,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                       final items = order['order_items'] as List? ?? [];
                       final paymentStatus =
                           order['payment_status'] as String? ?? 'pending';
+                      final paymentMethod =
+                          order['payment_method'] as String? ?? '';
                       final paymentProvider =
                           order['payment_provider'] as String? ?? '';
                       final walletAmount = (order['wallet_amount'] as num? ?? 0)
@@ -342,6 +407,33 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                 ),
                               ),
                             ),
+                            if (order['status'] == 'pending_payment' &&
+                                paymentProvider == 'cash' &&
+                                paymentMethod == 'cash') ...[
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  onPressed: _confirmingCashOrderId == orderId
+                                      ? null
+                                      : () => _confirmCashPayment(orderId),
+                                  icon: _confirmingCashOrderId == orderId
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.payments_outlined),
+                                  label: Text(
+                                    _confirmingCashOrderId == orderId
+                                        ? 'Confirmando pago...'
+                                        : 'Confirmar pago en efectivo',
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (paymentStatus == 'refund_pending' ||
                                 paymentStatus == 'refund_requested')
                               Align(
@@ -459,10 +551,46 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                 ),
                               ),
 
-                            if (fulfillmentStatus != 'cancelled') ...[
+                            if (isDeletable) ...[
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _deletingOrderId == orderId
+                                      ? null
+                                      : () => _deleteOrder(orderId),
+                                  icon: _deletingOrderId == orderId
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.delete_outline),
+                                  label: Text(
+                                    _deletingOrderId == orderId
+                                        ? 'Eliminando...'
+                                        : 'Eliminar pedido',
+                                  ),
+                                ),
+                              ),
+                            ] else if (order['status'] == 'cancelled' &&
+                                hasPendingRefund) ...[
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'No se puede eliminar hasta que termine el reembolso.',
+                                ),
+                              ),
+                            ],
+                            if (fulfillmentStatus != 'cancelled' && isPaid) ...[
                               const SizedBox(height: 12),
                               DropdownButtonFormField<String>(
-                                value: fulfillmentStatus,
+                                key: ValueKey(
+                                  'order-$orderId-$fulfillmentStatus',
+                                ),
+                                initialValue: fulfillmentStatus,
                                 decoration: const InputDecoration(
                                   labelText: 'Actualizar Estado de Entrega',
                                   border: OutlineInputBorder(),
@@ -478,6 +606,14 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                           );
                                         }
                                       },
+                              ),
+                            ] else if (!isPaid &&
+                                fulfillmentStatus != 'cancelled') ...[
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'El estado de entrega se habilita cuando el pago esté confirmado.',
+                                ),
                               ),
                             ],
                           ],

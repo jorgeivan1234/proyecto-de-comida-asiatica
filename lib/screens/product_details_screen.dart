@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/product.dart';
 import '../widgets/app_drawer.dart';
@@ -13,7 +14,7 @@ class ProductDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F2),
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(
@@ -25,20 +26,45 @@ class ProductDetailsScreen extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      color: Colors.white,
-                      elevation: 3,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
+                    child: SizedBox(
+                      width: double.infinity,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildProductImage(height: 320),
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: _buildProductInfo(),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                if (context.canPop()) {
+                                  context.pop();
+                                } else {
+                                  context.go('/catalog');
+                                }
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF6F4E37),
+                              ),
+                              icon: const Icon(Icons.arrow_back),
+                              label: const Text('Volver a productos'),
+                            ),
+                          ),
+                          Card(
+                            clipBehavior: Clip.antiAlias,
+                            color: const Color(0xFFFFF8E7),
+                            elevation: 3,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildProductImage(height: 320),
+                                Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: _buildProductInfo(),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -54,7 +80,7 @@ class ProductDetailsScreen extends StatelessWidget {
         top: false,
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: const Color(0xFFFFF8E7),
             border: Border(top: BorderSide(color: Colors.brown.shade100)),
             boxShadow: [
               BoxShadow(
