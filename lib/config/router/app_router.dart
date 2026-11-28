@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../screens/admin_screen.dart';
@@ -83,12 +84,17 @@ final appRouter = GoRouter(
 
     GoRoute(
       path: '/privacy',
-      builder: (context, state) => const PrivacyScreen(),
+      builder: (context, state) => PrivacyScreen(
+        isAuthenticated: FirebaseAuth.instance.currentUser != null,
+      ),
     ),
 
     GoRoute(
       path: '/terms',
-      builder: (context, state) => const TermsScreen(),
+      builder: (context, state) => TermsScreen(
+        requireAcceptance: state.extra == true,
+        isAuthenticated: FirebaseAuth.instance.currentUser != null,
+      ),
     ),
 
     GoRoute(

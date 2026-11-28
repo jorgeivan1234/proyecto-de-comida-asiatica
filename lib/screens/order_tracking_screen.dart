@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+const _pageColor = Color(0xFFF3E5AB);
+const _surfaceColor = Color(0xFFFFF8E7);
+const _primaryColor = Color(0xFF6F4E37);
+const _headerColor = Color(0xFF18243A);
+const _textColor = Color(0xFF30231F);
+const _mutedTextColor = Color(0xFF795548);
+const _borderColor = Color(0xFFD8C6AE);
+
 class OrderTrackingScreen extends StatefulWidget {
   final int orderId;
 
@@ -75,12 +83,20 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        backgroundColor: _pageColor,
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
 
     if (_order == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Seguimiento')),
+        backgroundColor: _pageColor,
+        appBar: AppBar(
+          title: const Text('Seguimiento'),
+          backgroundColor: _headerColor,
+          foregroundColor: Colors.white,
+        ),
         body: const Center(child: Text('No se encontró el pedido.')),
       );
     }
@@ -91,9 +107,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         _order!['fulfillment_method'] as String? ?? 'delivery';
 
     return Scaffold(
+      backgroundColor: _pageColor,
       appBar: AppBar(
         title: Text('Seguimiento Pedido #${widget.orderId}'),
-        backgroundColor: Colors.deepOrange,
+        backgroundColor: _headerColor,
         foregroundColor: Colors.white,
       ),
       body: ListView(
@@ -101,6 +118,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         children: [
           // Tarjeta de Estado Actual
           Card(
+            color: _surfaceColor,
             elevation: 4,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -116,7 +134,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         deliveryMethod == 'pickup'
                             ? Icons.storefront
                             : Icons.delivery_dining,
-                        color: Colors.deepOrange,
+                        color: _primaryColor,
                         size: 32,
                       ),
                       const SizedBox(width: 12),
@@ -133,19 +151,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     ],
                   ),
-                  const Divider(height: 24),
+                  const Divider(height: 24, color: _borderColor),
                   Text(
                     'Estado actual: ${_getStatusTitle(status)}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: Colors.deepOrange,
+                      color: _primaryColor,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _getStatusDescription(status, deliveryMethod),
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: _mutedTextColor),
                   ),
                 ],
               ),
@@ -213,23 +231,26 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             Container(
               height: 180,
               decoration: BoxDecoration(
-                color: Colors.grey[200],
+                color: _surfaceColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.deepOrange.shade200),
+                border: Border.all(color: _borderColor),
               ),
               child: const Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.map, size: 48, color: Colors.deepOrange),
+                    Icon(Icons.map, size: 48, color: _primaryColor),
                     SizedBox(height: 8),
                     Text(
                       'Ubicación de demostración',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: _textColor,
+                      ),
                     ),
                     Text(
                       'La ubicación GPS real no está disponible.',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(color: _mutedTextColor, fontSize: 12),
                     ),
                   ],
                 ),
@@ -290,7 +311,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               height: 28,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isCompleted ? Colors.deepOrange : Colors.grey[300],
+                color: isCompleted ? _primaryColor : _borderColor,
               ),
               child: Icon(
                 isCompleted ? Icons.check : Icons.fiber_manual_record,
@@ -302,7 +323,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               Container(
                 width: 2,
                 height: 45,
-                color: isCompleted ? Colors.deepOrange : Colors.grey[300],
+                color: isCompleted ? _primaryColor : _borderColor,
               ),
           ],
         ),
@@ -316,13 +337,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
-                  color: isCurrent ? Colors.deepOrange : Colors.black87,
+                  color: isCurrent ? _primaryColor : _textColor,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(color: Colors.grey, fontSize: 13),
+                style: const TextStyle(color: _mutedTextColor, fontSize: 13),
               ),
               const SizedBox(height: 20),
             ],

@@ -7,9 +7,13 @@ environment:
   sdk: ^3.13.1
 
 dependencies:
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
   flutter:
     sdk: flutter
   go_router: ^18.0.2
+  pdf: ^3.13.1
+  printing: ^5.15.1
   provider: ^6.1.5+1
   supabase: ^2.16.5
   supabase_flutter: ^2.18.3

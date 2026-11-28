@@ -17,7 +17,7 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.blue[200],
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(
@@ -37,13 +37,13 @@ class _CartScreenState extends State<CartScreen> {
                               width: 128,
                               height: 128,
                               decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
+                                color: const Color(0xFFFFF8E7),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
                                 Icons.shopping_cart_outlined,
                                 size: 64,
-                                color: Colors.blue.shade700,
+                                color: const Color(0xFF6F4E37),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -67,6 +67,10 @@ class _CartScreenState extends State<CartScreen> {
                             ),
                             const SizedBox(height: 24),
                             FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF6F4E37),
+                                foregroundColor: const Color(0xFFFFF8E7),
+                              ),
                               onPressed: () => context.go('/home'),
                               icon: const Icon(Icons.storefront_outlined),
                               label: const Text('Explorar productos'),
@@ -84,71 +88,118 @@ class _CartScreenState extends State<CartScreen> {
                     itemBuilder: (context, index) {
                       final item = cart.items[index];
                       return Card(
+                        color: const Color(0xFFFFF8E7),
+                        elevation: 2,
+                        margin: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                         child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.asset(
-                                  item.product.image,
-                                  width: 72,
-                                  height: 72,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const SizedBox(
-                                    width: 72,
-                                    height: 72,
-                                    child: Icon(
-                                      Icons.image_not_supported_outlined,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.product.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                              Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.asset(
+                                      item.product.image,
+                                      width: 76,
+                                      height: 76,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => Container(
+                                        width: 76,
+                                        height: 76,
+                                        color: const Color(0xFFF3E5AB),
+                                        child: const Icon(
+                                          Icons.image_not_supported_outlined,
+                                          color: Color(0xFF6F4E37),
+                                        ),
                                       ),
                                     ),
-                                    Text(
-                                      '\$${item.product.price.toStringAsFixed(2)} c/u',
-                                    ),
-                                    Text(
-                                      'Subtotal: \$${item.subtotal.toStringAsFixed(2)}',
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Quitar uno',
-                                onPressed: () =>
-                                    cart.decreaseQuantity(item.product.id),
-                                icon: const Icon(Icons.remove_circle_outline),
-                              ),
-                              Text('${item.quantity}'),
-                              IconButton(
-                                tooltip: 'Agregar uno',
-                                onPressed: () {
-                                  final added = cart.addProduct(item.product);
-                                  if (!added) {
-                                    ScaffoldMessenger.of(context)
-                                      ..hideCurrentSnackBar()
-                                      ..showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'No hay más existencias de '
-                                            '${item.product.name}',
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.product.name,
+                                          style: const TextStyle(
+                                            color: Color(0xFF30231F),
+                                            fontWeight: FontWeight.bold,
                                           ),
                                         ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '\$${item.product.price.toStringAsFixed(2)} c/u',
+                                          style: const TextStyle(
+                                            color: Color(0xFF795548),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 10),
+                                child: Divider(height: 1),
+                              ),
+                              Row(
+                                children: [
+                                  const Text(
+                                    'Subtotal',
+                                    style: TextStyle(color: Color(0xFF62534A)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '\$${item.subtotal.toStringAsFixed(2)}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF30231F),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  IconButton(
+                                    tooltip: 'Quitar uno',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () =>
+                                        cart.decreaseQuantity(item.product.id),
+                                    icon: const Icon(
+                                      Icons.remove_circle_outline,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${item.quantity}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Agregar uno',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () {
+                                      final added = cart.addProduct(
+                                        item.product,
                                       );
-                                  }
-                                },
-                                icon: const Icon(Icons.add_circle_outline),
+                                      if (!added) {
+                                        ScaffoldMessenger.of(context)
+                                          ..hideCurrentSnackBar()
+                                          ..showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'No hay más existencias de '
+                                                '${item.product.name}',
+                                              ),
+                                            ),
+                                          );
+                                      }
+                                    },
+                                    icon: const Icon(Icons.add_circle_outline),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -171,7 +222,8 @@ class _CartScreenState extends State<CartScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
+                color: const Color(0xFFFFF8E7),
+                border: const Border(top: BorderSide(color: Color(0xFFE4CF99))),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.08),
@@ -184,29 +236,50 @@ class _CartScreenState extends State<CartScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Total: \$${cart.total.toStringAsFixed(2)} MXN',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      TextButton(
-                        onPressed: cart.clear,
-                        child: const Text('Vaciar carrito'),
+                      const Text(
+                        'Total de tu pedido',
+                        style: TextStyle(
+                          color: Color(0xFF62534A),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () => context.push('/checkout'),
-                          icon: const Icon(Icons.arrow_forward),
-                          label: const Text('Continuar con la compra'),
+                      Text(
+                        '\$${cart.total.toStringAsFixed(2)} MXN',
+                        style: const TextStyle(
+                          color: Color(0xFF30231F),
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6F4E37),
+                      foregroundColor: const Color(0xFFFFF8E7),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () => context.push('/checkout'),
+                    icon: const Icon(Icons.arrow_forward),
+                    label: const Text('Continuar con la compra'),
+                  ),
+                  Align(
+                    alignment: Alignment.center,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF795548),
+                      ),
+                      onPressed: cart.clear,
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Vaciar carrito'),
+                    ),
                   ),
                 ],
               ),

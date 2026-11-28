@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/cart_item.dart';
@@ -70,7 +71,7 @@ class CartProvider extends ChangeNotifier {
     }
 
     final client = Supabase.instance.client;
-    if (client.auth.currentUser == null) {
+    if (FirebaseAuth.instance.currentUser == null) {
       throw StateError('Inicia sesion antes de confirmar la compra.');
     }
 
@@ -201,7 +202,7 @@ class CartProvider extends ChangeNotifier {
 
   Future<void> loadOrders() async {
     final client = Supabase.instance.client;
-    if (client.auth.currentUser == null) {
+    if (FirebaseAuth.instance.currentUser == null) {
       throw StateError('Inicia sesion para consultar tus pedidos.');
     }
 

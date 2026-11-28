@@ -1,18 +1,19 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 class UserRoleProvider extends ChangeNotifier {
   UserRoleProvider() {
-    _authSubscription = _client.auth.onAuthStateChange.listen((_) {
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((_) {
       refresh();
     });
     refresh();
   }
 
   final SupabaseClient _client = Supabase.instance.client;
-  late final StreamSubscription<AuthState> _authSubscription;
+  late final StreamSubscription<User?> _authSubscription;
   int _requestId = 0;
   String? _role;
   Object? _error;
@@ -24,7 +25,7 @@ class UserRoleProvider extends ChangeNotifier {
 
   Future<void> refresh() async {
     final requestId = ++_requestId;
-    final user = _client.auth.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
 
     _role = null;
     _error = null;
@@ -41,7 +42,7 @@ class UserRoleProvider extends ChangeNotifier {
       final profile = await _client
           .from('user_profiles')
           .select('role')
-          .eq('id', user.id)
+          .eq('firebase_uid', user.uid)
           .maybeSingle();
       final role = profile?['role'];
       if (role is! String || !{'client', 'admin'}.contains(role)) {

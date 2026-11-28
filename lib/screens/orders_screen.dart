@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/order.dart';
 import '../providers/cart_provider.dart';
+import '../services/order_receipt_service.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/navigation_bar.dart';
+import '../widgets/payment_link_dialog.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -16,15 +17,29 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen> {
+class _OrdersScreenState extends State<OrdersScreen>
+    with WidgetsBindingObserver {
   late Future<void> _ordersFuture;
   int? _openingPaymentFor;
   int? _cancellingOrderId;
+  int? _printingOrderId;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ordersFuture = context.read<CartProvider>().loadOrders();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _retryLoadingOrders();
   }
 
   void _retryLoadingOrders() {
@@ -39,13 +54,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final checkoutUrl = order.checkoutUrl == null
           ? await cart.createPaymentCheckout(order.id)
           : Uri.parse(order.checkoutUrl!);
-      final opened = await launchUrl(
-        checkoutUrl,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened) {
-        throw StateError('No se pudo abrir el enlace de pago.');
-      }
+      if (!mounted) return;
+      final opened = await showPaymentLinkDialog(context, checkoutUrl);
+      if (!opened) return;
       await cart.loadOrders();
     } on StateError catch (error) {
       if (!mounted) return;
@@ -259,9 +270,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
+  Future<void> _printReceipt(Order order) async {
+    setState(() => _printingOrderId = order.id);
+    try {
+      await OrderReceiptService.printOrderReceipt(order);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo generar el ticket: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _printingOrderId = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(
@@ -530,6 +556,58 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     ],
                                   ),
                                 ),
+                                if (order.status == 'paid' &&
+                                    order.paymentStatus == 'approved') ...[
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton.icon(
+                                      onPressed: _printingOrderId == order.id
+                                          ? null
+                                          : () => _printReceipt(order),
+                                      icon: _printingOrderId == order.id
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.print_outlined),
+                                      label: Text(
+                                        _printingOrderId == order.id
+                                            ? 'Preparando ticket...'
+                                            : 'Ver / imprimir ticket PDF',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (order.status == 'pending_payment' &&
+                                    order.paymentMethod == 'online') ...[
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton.icon(
+                                      onPressed: _openingPaymentFor == order.id
+                                          ? null
+                                          : () => _openPayment(cart, order),
+                                      icon: _openingPaymentFor == order.id
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.credit_card),
+                                      label: Text(
+                                        _openingPaymentFor == order.id
+                                            ? 'Abriendo pago...'
+                                            : 'Continuar con el pago',
+                                      ),
+                                    ),
+                                  ),
+                                ],
                                 if (order.canCustomerCancel) ...[
                                   const SizedBox(height: 12),
                                   SizedBox(
@@ -619,7 +697,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }) {
     switch (status) {
       case 'pending_payment':
-        return 'Pendiente';
+        return isCashPayment ? 'Pago pendiente en caja' : 'Pendiente de pago';
       case 'paid':
         return 'Pagado';
       case 'rejected':

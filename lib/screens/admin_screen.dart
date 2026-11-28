@@ -16,6 +16,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   late Future<List<Product>> _productsFuture;
   late Future<Map<String, num>> _metricsFuture;
+  int? _deletingProductId;
 
   @override
   void initState() {
@@ -58,6 +59,66 @@ class _AdminScreenState extends State<AdminScreen> {
       setState(() {
         _productsFuture = _loadProducts();
       });
+    }
+  }
+
+  Future<void> _deleteProduct(Product product) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar producto'),
+        content: Text(
+          '¿Eliminar "${product.name}" del catálogo? '
+          'Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingProductId = product.id);
+    try {
+      final deletedProduct = await Supabase.instance.client
+          .from('products')
+          .delete()
+          .eq('id', product.id)
+          .select('id')
+          .maybeSingle();
+
+      if (deletedProduct == null) {
+        throw StateError('No se pudo eliminar el producto.');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _productsFuture = _loadProducts();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('"${product.name}" se eliminó del catálogo.')),
+      );
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final message = error.code == '23503'
+          ? 'No se puede eliminar porque el producto está reservado en un pedido.'
+          : error.message;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo eliminar: $message')));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Ocurrió un error: $error')));
+    } finally {
+      if (mounted) setState(() => _deletingProductId = null);
     }
   }
 
@@ -236,6 +297,7 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openProductForm(),
@@ -358,12 +420,37 @@ class _AdminScreenState extends State<AdminScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           isThreeLine: true,
-                          trailing: IconButton(
-                            onPressed: () => _openProductForm(product: product),
-                            icon: const Icon(
-                              Icons.edit,
-                              color: Colors.deepOrange,
-                            ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Editar producto',
+                                onPressed: () =>
+                                    _openProductForm(product: product),
+                                icon: const Icon(
+                                  Icons.edit,
+                                  color: Colors.deepOrange,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Eliminar producto',
+                                onPressed: _deletingProductId == product.id
+                                    ? null
+                                    : () => _deleteProduct(product),
+                                icon: _deletingProductId == product.id
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.delete_outline,
+                                        color: Colors.red,
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
                       );

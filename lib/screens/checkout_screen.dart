@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/cart_provider.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/navigation_bar.dart';
+import '../widgets/payment_link_dialog.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -150,15 +150,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
 
       final checkoutUrl = await cart.createPaymentCheckout(order.id);
-      final opened = await launchUrl(
-        checkoutUrl,
-        mode: LaunchMode.externalApplication,
-      );
-
+      if (!mounted) return;
+      final opened = await showPaymentLinkDialog(context, checkoutUrl);
       if (!opened) {
-        throw StateError(
-          'No se pudo abrir el pago. Puedes volver a intentarlo desde Mis pedidos.',
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        context.go('/orders');
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'El pedido #${order.id} quedó pendiente. Puedes continuar el '
+              'pago desde Mis pedidos.',
+            ),
+          ),
         );
+        return;
       }
 
       if (!mounted) return;
@@ -219,6 +225,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final amountDue = cart.total - walletAmount;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF3E5AB),
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(
@@ -269,6 +276,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             child: Column(
                               children: [
                                 Card(
+                                  color: const Color(0xFFFFF8E7),
                                   child: RadioListTile<String>(
                                     value: 'pickup',
                                     title: const Text('Recoger en el local'),
@@ -277,6 +285,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   ),
                                 ),
                                 Card(
+                                  color: const Color(0xFFFFF8E7),
                                   child: RadioListTile<String>(
                                     value: 'delivery',
                                     title: const Text('Entrega a domicilio'),
@@ -297,6 +306,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Dirección de entrega',
                                 hintText: 'Calle, número, colonia, código postal y referencias',
+                                filled: true,
+                                fillColor: Color(0xFFFFF8E7),
                                 border: OutlineInputBorder(),
                               ),
                               validator: (value) {
@@ -319,6 +330,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             )
                           else if (_walletBalance > 0) ...[
                             Card(
+                              color: const Color(0xFFFFF8E7),
                               child: CheckboxListTile(
                                 value: _applyStoreCredit,
                                 onChanged: _isSubmitting
@@ -360,6 +372,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               child: Column(
                                 children: [
                                   Card(
+                                    color: const Color(0xFFFFF8E7),
                                     child: RadioListTile<String>(
                                       value: 'cash',
                                       title: Text(
@@ -372,6 +385,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ),
                                   ),
                                   Card(
+                                    color: const Color(0xFFFFF8E7),
                                     child: RadioListTile<String>(
                                       value: 'online',
                                       title: const Text(
@@ -405,6 +419,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                           const SizedBox(height: 8),
                           Card(
+                            color: const Color(0xFFFFF8E7),
                             child: Column(
                               children: [
                                 for (final item in cart.items)

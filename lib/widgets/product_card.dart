@@ -13,7 +13,9 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      elevation: 5,
+      color: const Color(0xFFFFF8E7),
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -73,6 +75,13 @@ class ProductCard extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6F4E37),
+                      foregroundColor: const Color(0xFFFFF8E7),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     onPressed: product.stock > 0
                         ? () => addProductAndOfferNextStep(context, product)
                         : null,
@@ -80,12 +89,18 @@ class ProductCard extends StatelessWidget {
                     label: const Text('Agregar'),
                   ),
                 ),
-                
-                SizedBox(height: 5),
+                const SizedBox(height: 5),
 
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF6F4E37),
+                      side: const BorderSide(color: Color(0xFF6F4E37)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     onPressed: product.stock > 0
                         ? () => buyProductNow(context, product)
                         : null,

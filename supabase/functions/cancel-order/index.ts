@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { verifyFirebaseIdToken } from "../_shared/firebase_auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,6 +33,10 @@ Deno.serve(async (request) => {
   if (!authorization) {
     return jsonResponse({ error: "Authentication is required." }, 401);
   }
+  const firebaseUser = await verifyFirebaseIdToken(request);
+  if (!firebaseUser || firebaseUser.role !== "authenticated") {
+    return jsonResponse({ error: "Your session is invalid or expired." }, 401);
+  }
 
   let orderId: number;
   let refundDestination: string;
@@ -53,14 +58,6 @@ Deno.serve(async (request) => {
     global: { headers: { Authorization: authorization } },
   });
   const serviceClient = createClient(supabaseUrl, serviceRoleKey);
-
-  const {
-    data: { user },
-    error: authError,
-  } = await userClient.auth.getUser();
-  if (authError || !user) {
-    return jsonResponse({ error: "Your session is invalid or expired." }, 401);
-  }
 
   const { data: result, error: cancelError } = await userClient.rpc(
     "cancel_my_order",
